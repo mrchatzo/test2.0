@@ -1,0 +1,219 @@
+import tkinter as tk
+import random
+import winsound
+
+root = tk.Tk()
+root.attributes("-fullscreen", True)
+root.configure(bg="black")
+
+canvas = tk.Canvas(root, bg="black", highlightthickness=0)
+canvas.pack(fill="both", expand=True)
+
+
+# ---------------- SOUND ----------------
+def sound():
+    try:
+        winsound.MessageBeep(winsound.MB_ICONASTERISK)
+    except:
+        pass
+
+
+# ---------------- SAFE SIZE GETTER ----------------
+def get_size():
+    root.update_idletasks()
+    root.update()
+    return root.winfo_width(), root.winfo_height()
+
+
+# ---------------- INTRO ----------------
+def intro():
+    canvas.delete("all")
+
+    w, h = get_size()
+
+    canvas.create_text(
+        w // 2,
+        h // 2 - 50,
+        text="SYSTEM SIMULATION",
+        fill="white",
+        font=("Helvetica", 40, "bold"),
+        anchor="center"
+    )
+
+    canvas.create_text(
+        w // 2,
+        h // 2 + 20,
+        text="initializing environment...",
+        fill="#aaaaaa",
+        font=("Consolas", 18),
+        anchor="center"
+    )
+
+    sound()
+    root.after(1800, main_screen)
+
+
+# ---------------- MAIN ----------------
+logs = [
+    "process kernel_init.exe running...",
+    "loading ui_renderer.dll...",
+    "starting background services...",
+    "verifying system integrity...",
+    "initializing audio subsystem...",
+    "launching session manager...",
+    "syncing system modules..."
+]
+
+
+def main_screen(i=0):
+    canvas.delete("all")
+
+    w, h = get_size()
+
+    canvas.create_text(
+        w // 2,
+        80,
+        text="SYSTEM RUNNING",
+        fill="#00ffcc",
+        font=("Consolas", 24, "bold"),
+        anchor="center"
+    )
+
+    scanlines(w, h)
+
+    if i >= len(logs):
+        root.after(800, fake_lag)
+        return
+
+    def next_step():
+        main_screen(i + 1)
+
+    type_line(
+        80,
+        160 + i * 40,
+        "> " + logs[i],
+        tag=f"log{i}",
+        done=next_step
+    )
+
+
+# ---------------- TYPE + GLITCH ----------------
+cursor_on = True
+
+def blink_cursor():
+    global cursor_on
+    cursor_on = not cursor_on
+    root.after(500, blink_cursor)
+
+
+def glitch(text):
+    chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*"
+    return "".join(c if random.random() > 0.12 else random.choice(chars) for c in text)
+
+
+def type_line(x, y, text, i=0, tag="", done=None):
+    if i == 0:
+        canvas.delete(tag)
+
+    if i > len(text):
+        if done:
+            done()
+        return
+
+    display = text[:i] + glitch(text[i:])
+    cursor = "█" if cursor_on else ""
+
+    canvas.delete(tag)
+
+    canvas.create_text(
+        x,
+        y,
+        text=display + cursor,
+        fill="#00ffcc",
+        font=("Consolas", 14),
+        anchor="w",
+        tags=tag
+    )
+
+    if i % 2 == 0:
+        sound()
+
+    root.after(22, lambda: type_line(x, y, text, i + 1, tag, done))
+
+
+# ---------------- SCANLINES ----------------
+def scanlines(w, h):
+    for i in range(0, h, 4):
+        canvas.create_line(0, i, w, i, fill="#0a0a0a")
+
+
+# ---------------- LAG ----------------
+def fake_lag(step=0):
+    canvas.delete("all")
+
+    w, h = get_size()
+
+    shade = min(step * 50, 200)
+    canvas.create_rectangle(0, 0, w, h, fill=f"#{shade:02x}{shade:02x}{shade:02x}")
+
+    scanlines(w, h)
+
+    canvas.create_text(
+        w // 2,
+        h // 2,
+        text="rendering frame...",
+        fill="white",
+        font=("Consolas", 20, "bold"),
+        anchor="center"
+    )
+
+    sound()
+
+    if step < 5:
+        root.after(300, lambda: fake_lag(step + 1))
+    else:
+        outro_title()
+
+
+# ---------------- OUTRO ----------------
+def outro_title(frame=0):
+    canvas.delete("all")
+
+    w, h = get_size()
+
+    scanlines(w, h)
+
+    text = "Chatzo is king"
+    size = 40 + frame
+
+    # RGB glitch
+    canvas.create_text(w//2 + 3, h//2, text=text, fill="#ff0044",
+                       font=("Helvetica", size, "bold"), anchor="center")
+    canvas.create_text(w//2 - 3, h//2, text=text, fill="#00aaff",
+                       font=("Helvetica", size, "bold"), anchor="center")
+    canvas.create_text(w//2, h//2, text=text, fill="white",
+                       font=("Helvetica", size, "bold"), anchor="center")
+
+    canvas.create_text(
+        w // 2,
+        h // 2 + 90,
+        text="cinematic simulation complete",
+        fill="#666666",
+        font=("Consolas", 14),
+        anchor="center"
+    )
+
+    sound()
+
+    if frame < 10:
+        root.after(120, lambda: outro_title(frame + 1))
+    else:
+        root.after(2500, intro)
+
+
+# ---------------- START ----------------
+root.bind("<Escape>", lambda e: root.destroy())
+
+blink_cursor()
+intro()
+root.mainloop()
